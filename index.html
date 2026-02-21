@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EyeFree Shop</title>
+
+<script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.min.js"></script>
+
+<style>
+body{
+  font-family:Arial;
+  text-align:center;
+  background:#111;
+  color:white;
+}
+
+button{
+  font-size:20px;
+  padding:15px;
+  margin:10px;
+  border-radius:10px;
+  border:none;
+  background:#00c3ff;
+  color:black;
+}
+
+#scanner{
+  width:100%;
+  max-width:500px;
+  margin:auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>👁️ EyeFree Shop</h1>
+
+<button onclick="startScanner()">📷 Scan Product</button>
+
+<div id="scanner"></div>
+
+<h2 id="result">Waiting for scan...</h2>
+
+<script>
+
+function speak(text){
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang="en-IN";
+  speechSynthesis.speak(msg);
+}
+
+function startScanner(){
+
+ speak("Camera starting. Please show barcode.");
+
+ Quagga.init({
+   inputStream:{
+     type:"LiveStream",
+     target:document.querySelector('#scanner'),
+     constraints:{
+       facingMode:"environment"
+     }
+   },
+   decoder:{
+     readers:["ean_reader","ean_8_reader","upc_reader"]
+   }
+ }, function(err){
+   if(err){
+     alert("Camera error: "+err);
+     return;
+   }
+   Quagga.start();
+ });
+
+ Quagga.onDetected(async function(data){
+
+   let code = data.codeResult.code;
+
+   Quagga.stop();
+
+   document.getElementById("result").innerText =
+   "Barcode: " + code;
+
+   speak("Product detected. Fetching details.");
+
+   fetchProduct(code);
+ });
+}
+
+async function fetchProduct(barcode){
+
+ let res = await fetch(
+ `https://world.openfoodfacts.org/api/v0/product/${barcode}.json`
+ );
+
+ let data = await res.json();
+
+ let product =
+ data.product.product_name || "Unknown product";
+
+ document.getElementById("result").innerText =
+ product;
+
+ speak("This product is " + product);
+}
+
+</script>
+
+</body>
+</html>
